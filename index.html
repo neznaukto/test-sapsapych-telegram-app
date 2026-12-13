@@ -2342,7 +2342,8 @@ return '<div class="order-success"><div class="os-ic">'+icon('check')+'</div><h3
 }
 function renderCart(){
 updateBadges();
-if(state.lastOrder){el.cartBody.innerHTML=successHTML(state.lastOrder);return;}
+if(state.lastOrder&&state.lastOrder.number){el.cartBody.innerHTML=successHTML(state.lastOrder);return;}
+if(state.lastOrder&&!state.lastOrder.number)state.lastOrder=null;
 if(state.dataError){el.cartBody.innerHTML='<div class="state-card"><div class="state-ic state-ic-coral">'+icon('alert')+'</div><h3>Каталог не загружен</h3><p>Заявки временно недоступны: цены и наличие не получены с сервера. Оформление включится сразу после загрузки каталога.</p><button class="btn btn-primary" data-action="reload-data">'+icon('refresh')+'Повторить загрузку</button></div>';return;}
 if(!state.cart.length){el.cartBody.innerHTML='<div class="state-card"><div class="state-ic state-ic-teal">'+icon('sup')+'</div><h3>Корзина пуста</h3><p>Добавьте товары из каталога. В одной заявке — товары только одного склада; оптовая цена применяется автоматически.</p><button class="btn btn-primary" data-action="close-overlays">Перейти к каталогу</button></div>';return;}
 var cw=cartWh(),units=cartUnits(),total=cartTotal(),save=cartSavings();
@@ -3263,6 +3264,16 @@ L.lines.map(function(l){return '<p>'+esc(l)+'</p>';}).join('')+wReceipt(o)+wHand
 '<button class="btn '+(L.tone==='b'?'btn-teal':'btn-sun')+' btn-big btn-blk" data-a="'+L.main.a+'">'+wIc(L.main.i)+L.main.l+'</button>'+
 '<button class="btn btn-line btn-blk" data-a="'+L.sec.a+'">'+wIc(L.sec.i)+L.sec.l+'</button></div></div>';
 }
+function wErrorView(){
+var msg=W.errorText||'Попробуйте ещё раз через минуту';
+return wHead('Заявка','Отправка не удалась',2,'','toconfirm')+
+'<div class="win-b"><div class="mid"><span class="big b">'+wIc('alert')+'</span><h3>Не удалось отправить заявку</h3>'+
+'<p>'+esc(msg)+'</p><p class="hint" style="text-align:center">Данные заявки сохранены — ничего заполнять заново не нужно.</p></div></div>'+
+'<div class="win-f"><div class="acts">'+
+'<button class="btn btn-sun btn-big btn-blk" data-a="retry-order">'+wIc('refresh')+'Попробовать снова</button>'+
+'<button class="btn btn-line btn-blk" data-a="backform">'+wIc('back')+'Вернуться к форме</button>'+
+'</div></div>';
+}
 function wCheckView(key){
 var o=wOrder(),w=o.wayLabel;
 var others=['tg','wa','max'].filter(function(k){return k!==o.messenger;});
@@ -3287,6 +3298,7 @@ if(W.key==='confirm')html=wConfirmView();
 else if(W.key==='code'||W.key==='code_invalid'||W.key==='code_expired'||W.key==='too_soon')html=wCodeView();
 else if(LIMITS[W.key])html=wLimitView(W.key);
 else if(W.key==='notfound'||W.key==='unavailable')html=wCheckView(W.key);
+else if(W.key==='error')html=wErrorView();
 el.confirmCard.innerHTML='<div class="win" role="dialog" aria-modal="true">'+html+'</div>';
 if(W.key==='code'||W.key==='code_invalid'||W.key==='code_expired'||W.key==='too_soon'){
 var ci=document.getElementById('winCode');
@@ -3362,6 +3374,7 @@ if(a==='collapse'){W.expanded=false;wRender();return;}
 if(a==='msg'){W.showMsg=!W.showMsg;wRender();return;}
 if(a==='copymsg'){copyText(wHandText(W.key==='success')).then(function(ok){toast(ok?'Текст скопирован.':'Не удалось скопировать — выделите текст вручную.',ok?'success':'warn');});return;}
 if(a==='confirm'){if(CODE_STEP_ENABLED)startCodeRequest(false);else sendOrderDirect();return;}
+if(a==='retry-order'){sendOrderDirect();return;}
 if(a==='resend'){startCodeRequest(true);return;}
 if(a==='verify'){submitCode();return;}
 }
@@ -3435,14 +3448,18 @@ o.payload.verify_token='';o.payload.verify_code='';
 state.orderBusy=true;W.busy=true;wRender();
 submitOrderJSONP(o.payload).then(function(res){
 state.orderBusy=false;W.busy=false;
+try{console.warn('[order]',res);}catch(e){}
 if(res&&LIMIT_CODES[res.code]){W.key=res.code;wRender();return;}
-if(res&&res.code==='code_required'){W.key='confirm';W.err='send';wRender();return;}
-if(!res||res.ok===false){W.key='confirm';W.err='send';wRender();return;}
-var num=parseOrderNumber(res);
-if(!num){W.key='confirm';W.err='send';wRender();return;}
-orderSucceeded(num,o);
-}).catch(function(){
-state.orderBusy=false;W.busy=false;W.key='confirm';W.err='send';wRender();
+var num=(res&&res.ok===true)?parseOrderNumber(res):'';
+if(res&&res.ok===true&&num){orderSucceeded(num,o);return;}
+var msg='Попробуйте ещё раз через минуту';
+if(res&&res.code==='code_required')msg='Не удалось подтвердить заявку. Напишите нам — оформим вручную.';
+else if(res&&res.error)msg=String(res.error);
+W.key='error';W.errorText=msg;wRender();
+}).catch(function(err){
+state.orderBusy=false;W.busy=false;
+try{console.warn('[order] failed',err);}catch(e){}
+W.key='error';W.errorText='Нет связи с сервером заявок. Попробуйте ещё раз через минуту.';wRender();
 });
 }
 /* ── отправка заявки после кода ── */
