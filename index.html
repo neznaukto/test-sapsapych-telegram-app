@@ -2556,7 +2556,7 @@ full_name:fullName,last_name:last,first_name:name,middle_name:middle,
 phone:phone,city:pickup?WAREHOUSES[wh].name:city,
 delivery:pickup?'pickup':'shipping',
 pickup_datetime:pickup?(date+' '+slot):'',
-transport:'Энергия',
+transport:'',
 source_note:'Заказ из каталога · склад '+WAREHOUSES[wh].name+' · '+messenger,
 comment:comment,
 items:items.map(function(it){return{sku:String(it.art),qty:it.qty,price:it.price,id:it.id,art:it.art,name:it.name,tier:it.tier};}),
@@ -3068,9 +3068,12 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='0.16.4';
+var APP_VERSION='0.17.0';
+/* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
+var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};
-var WSTEPS=['Заявка','Номер','Состав','Код'];
+function wStepsList(){return CODE_STEP_ENABLED?['Заявка','Номер','Состав','Код']:['Заявка','Номер','Состав'];}
+var WSTEPS=wStepsList();
 function wIc(n){return '<svg class="i" aria-hidden="true"><use href="#w-'+n+'"></use></svg>';}
 function wMoney(n){return Math.round(n).toLocaleString('ru-RU');}
 function wRub(n){return wMoney(n)+' ₽';}
@@ -3098,11 +3101,11 @@ if(!fio)fio='—';
 return{items:items,units:units,total:total,messenger:msg,wayLabel:MSG_LABEL[msg]||'Telegram',wayIcon:msg,
 fio:fio,phone:wPrettyPhone(o.phone||''),city:o.city||'',
 mode:o.pickup?'pickup':'delivery',pickup:!!o.pickup,
-tc:'Энергия',date:wDate(o.createdAt||o.date),wh:o.wh||'bal',number:o.number||W.no};
+tc:'',date:wDate(o.createdAt||o.date),wh:o.wh||'bal',number:o.number||W.no};
 }
 function wHandText(edit){
 var o=wOrder();
-var place=o.mode==='pickup'?'г. '+o.city+' (самовывоз, Балашиха)':'г. '+o.city+' (транспортная компания '+o.tc+')';
+var place=o.mode==='pickup'?'г. '+o.city+' (самовывоз, Балашиха)':'г. '+o.city+' (транспортная компания '+(o.tc||'не выбрана')+')';
 var lines=o.items.map(function(i){return '📦 '+i.art+' — '+i.qty+' шт. | '+wMoney(i.qty*i.price)+' ₽';});
 var first=edit?'Здравствуйте, хочу поправить заявку, оформленную через ваше приложение.':'Здравствуйте, не получилось оформить заявку через ваше приложение.';
 return first+'\n\n📦 Заявка от '+o.date+'\n\n'+o.fio+'\n+'+wNormPhone(state.pendingOrder&&state.pendingOrder.phone||state.lastOrder&&state.lastOrder.phone||'')+'\n'+place+'\n\n'+lines.join('\n')+'\n\nИтого: '+wMoney(o.total)+' ₽';
@@ -3129,7 +3132,7 @@ return '<div class="hand"><b>'+(edit?'Нужно что-то поправить?
 '</div>';
 }
 function wSteps(idx){
-return '<div class="steps">'+WSTEPS.map(function(s,i){
+return '<div class="steps">'+wStepsList().map(function(s,i){
 var c=idx>3||i<idx?'done':(i===idx?'now':'');
 return '<div class="'+c+'"><i></i><span>'+s+'</span></div>';
 }).join('')+'</div>';
@@ -3171,7 +3174,8 @@ return '<div class="meta">'+pick+contract+addr+person+'</div>';
 }
 var del='<div class="mc"><h4>'+wIc('truck')+'Получение</h4><span class="way d">'+wIc('truck')+'Доставка ТК</span>'+
 '<div class="kv"><span>Город получения</span><b>'+esc(o.city)+'</b></div>'+
-'<div class="kv"><span>Транспортная компания</span><b>'+esc(o.tc)+'</b></div>'+
+'<div class="kv"><span>Транспортная компания</span><b>'+esc(o.tc||'ТК не выбрана')+'</b></div>'+
+'<p class="hint">Транспортную компанию подберёт менеджер и свяжется с вами</p>'+
 '<div class="kv"><span>Склад отгрузки</span><b>Владивосток</b></div></div>';
 return '<div class="meta">'+del+contract+person+'</div>';
 }
@@ -3213,10 +3217,10 @@ return wHead('Проверьте заявку','Шаг 3 · состав и су
 '<span class="cnt">'+o.items.length+' '+plural(o.items.length,'позиция','позиции','позиций')+'</span>'+
 '<em>'+o.units+' '+plural(o.units,'единица','единицы','единиц')+' товара</em></div>'+wList(o)+
 '<div class="total"><small>Итого:</small><p>'+o.items.length+' '+plural(o.items.length,'позиция','позиции','позиций')+' · '+
-o.units+' '+plural(o.units,'единица','единицы','единиц')+(o.mode==='pickup'?' · самовывоз, Балашиха':' · ТК '+esc(o.tc))+'</p>'+
+o.units+' '+plural(o.units,'единица','единицы','единиц')+(o.mode==='pickup'?' · самовывоз, Балашиха':' · ТК '+esc(o.tc||'не выбрана'))+'</p>'+
 '<b>'+wMoney(o.total)+'<i>₽</i></b></div></section>'+err+wMeta(o)+'</div>'+
 (W.busy?'<div class="prog"><i></i></div>':'')+
-'<div class="win-f"><p class="fnote">'+wIc('wallet')+'Это заявка, а не счёт на оплату. Договор придет в '+esc(o.wayLabel)+'.</p><div class="acts">'+
+'<div class="win-f"><p class="fnote">'+wIc('wallet')+'Это заявка, а не счёт на оплату. Договор и счёт подготовит менеджер.</p><div class="acts">'+
 (W.busy?'<button class="btn btn-sun btn-big btn-blk" disabled><span class="spin"></span>Отправляем…</button><button class="btn btn-line btn-blk" disabled>'+wIc('back')+'Вернуться к форме</button>'
 :'<button class="btn btn-sun btn-big btn-blk" data-a="confirm">'+wIc('send')+(W.err?'Повторить отправку':'Подтвердить и отправить')+'</button>'+
 '<button class="btn btn-line btn-blk" data-a="backform">'+wIc('back')+'Вернуться к форме</button>')+'</div></div>';
@@ -3357,7 +3361,7 @@ if(a==='expand'){W.expanded=true;wRender();return;}
 if(a==='collapse'){W.expanded=false;wRender();return;}
 if(a==='msg'){W.showMsg=!W.showMsg;wRender();return;}
 if(a==='copymsg'){copyText(wHandText(W.key==='success')).then(function(ok){toast(ok?'Текст скопирован.':'Не удалось скопировать — выделите текст вручную.',ok?'success':'warn');});return;}
-if(a==='confirm'){startCodeRequest(false);return;}
+if(a==='confirm'){if(CODE_STEP_ENABLED)startCodeRequest(false);else sendOrderDirect();return;}
 if(a==='resend'){startCodeRequest(true);return;}
 if(a==='verify'){submitCode();return;}
 }
@@ -3408,7 +3412,7 @@ var receipt='<div class="rcpt"><div class="kv"><span>Позиций</span><b cla
 return '<div class="order-success wui" style="padding:0;background:none;text-align:left;border:0;box-shadow:none">'+
 '<div class="win">'+wHead('Заявка отправлена','Всё готово',4,'<span class="badge ok">'+wIc('check')+'Отправлено</span>','done')+
 '<div class="win-b"><div class="mid"><span class="big o">'+wIc('check')+'</span><h3>Заявка отправлена</h3>'+
-'<p>Договор придет в '+esc(way)+'.</p>'+
+'<p>Менеджер проверит состав и свяжется с вами, чтобы согласовать транспортную компанию.</p>'+
 '<span class="num">'+esc(o.number)+'<button data-a="copyno" aria-label="Скопировать номер заявки">'+wIc('copy')+'</button></span>'+
 receipt+wHand(true)+'</div></div>'+
 '<div class="win-f"><div class="acts"><button class="btn btn-sun btn-big btn-blk" data-a="done">'+wIc('check')+'Готово</button></div></div>'+
@@ -3424,6 +3428,23 @@ function renderConfirmModal(){wRender();}
 function startCodeTimer(){wTick();}
 function closeConfirm(){wClose();}
 
+/* ── отправка заявки без кода (CODE_STEP_ENABLED=false) ── */
+function sendOrderDirect(){
+var o=state.pendingOrder;if(!o||state.orderBusy)return;
+o.payload.verify_token='';o.payload.verify_code='';
+state.orderBusy=true;W.busy=true;wRender();
+submitOrderJSONP(o.payload).then(function(res){
+state.orderBusy=false;W.busy=false;
+if(res&&LIMIT_CODES[res.code]){W.key=res.code;wRender();return;}
+if(res&&res.code==='code_required'){W.key='confirm';W.err='send';wRender();return;}
+if(!res||res.ok===false){W.key='confirm';W.err='send';wRender();return;}
+var num=parseOrderNumber(res);
+if(!num){W.key='confirm';W.err='send';wRender();return;}
+orderSucceeded(num,o);
+}).catch(function(){
+state.orderBusy=false;W.busy=false;W.key='confirm';W.err='send';wRender();
+});
+}
 /* ── отправка заявки после кода ── */
 function sendWithCode(){
 var o=state.pendingOrder;if(!o||state.orderBusy)return;
