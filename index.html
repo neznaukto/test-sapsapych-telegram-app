@@ -1666,7 +1666,7 @@ if(wh===state.warehouse&&hadChanges){adoptProducts(merged);if(el.cartDrawer.clas
 return {changed:changed.length,removed:removed.length,updated:!!hadChanges};
 }
 if(!changed.length){
-if(!removed.length)return Promise.resolve({changed:0,removed:0,updated:false});
+if(!removed.length){saveCatalogCache(wh,res.v,serverItems,baseProducts,Date.now());return Promise.resolve({changed:0,removed:0,updated:false});}
 var kept=baseProducts.filter(function(p){return Object.prototype.hasOwnProperty.call(serverItems,p.art);});
 return Promise.resolve(commit(kept,true));
 }
