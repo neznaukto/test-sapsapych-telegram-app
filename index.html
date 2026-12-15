@@ -2435,7 +2435,11 @@ function isoDate(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.g
 function pickupDates(){var out=[],d=new Date();d.setHours(0,0,0,0);while(out.length<PICKUP_DAYS){d.setDate(d.getDate()+1);var wd=d.getDay();if(wd!==0&&wd!==6)out.push(new Date(d.getTime()));}return out;}
 function pickupDateLabel(d){var wd=d.toLocaleDateString('ru-RU',{weekday:'short'});var dm=d.getDate()+' '+d.toLocaleDateString('ru-RU',{month:'short'}).replace('.','');return{wd:wd.charAt(0).toUpperCase()+wd.slice(1),dm:dm};}
 function pickupDateFull(iso){var p=iso.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});}
-function pickupSlots(){var out=[];for(var m=600;m<1050;m+=30){if(m>=720&&m<780)continue;var e=m+30;out.push(pad2(Math.floor(m/60))+':'+pad2(m%60)+'–'+pad2(Math.floor(e/60))+':'+pad2(e%60));}return out;}
+function pickupTimes(){var out=[],m;for(m=600;m<=1050;m+=30){out.push(pad2(Math.floor(m/60))+':'+pad2(m%60));}return out;}
+function pickupTimeOptions(selected){return pickupTimes().map(function(s){return '<option value="'+s+'"'+(selected===s?' selected':'')+'>'+s+'</option>';}).join('');}
+function pickupSlotText(start,end){return (start&&end&&start<end)?(start+'–'+end):'';}
+function pickupCrossesLunch(start,end){return !!(start&&end&&start<end&&start<'13:00'&&end>'12:00');}
+function updatePickupLunchHint(){var a=$('#coSlotStart'),b=$('#coSlotEnd'),h=$('#pickupLunchHint');if(h)h.hidden=!(a&&b&&pickupCrossesLunch(a.value,b.value));}
 
 /* ================= Корзина / оформление ================= */
 function openCart(){state.cartStep=state.lastOrder?'success':'cart';renderCart();openOverlay(el.cartDrawer);}
@@ -2450,7 +2454,8 @@ function readCoForm(){
 var f=$('#checkoutForm');if(!f)return state.coCache||{};
 function val(id){var n=$('#'+id);return n?n.value:'';}
 var msg=f.querySelector('input[name="coMsg"]:checked');
-return{name:val('coName'),last:val('coLast'),middle:val('coMiddle'),phone:val('coPhone'),city:val('coCity'),msg:msg?msg.value:'tg',date:val('coDate'),slot:val('coSlot'),comment:val('coComment')};
+var slotStart=val('coSlotStart'),slotEnd=val('coSlotEnd');
+return{name:val('coName'),last:val('coLast'),middle:val('coMiddle'),phone:val('coPhone'),city:val('coCity'),msg:msg?msg.value:'tg',date:val('coDate'),slotStart:slotStart,slotEnd:slotEnd,slot:pickupSlotText(slotStart,slotEnd),comment:val('coComment')};
 }
 function nameFieldsHTML(c,pickup){
 var fName='<div class="field" data-field="name"><label class="field-label" for="coName">Имя</label><input class="field-input" id="coName" type="text" placeholder="Иван" autocomplete="given-name" value="'+esc(c.name||'')+'"><span class="field-err">Укажите имя (минимум 2 символа).</span></div>';
@@ -2469,8 +2474,15 @@ var chips=pickupDates().map(function(d){var iso=isoDate(d),l=pickupDateLabel(d);
 return '<div class="field" data-field="date"><span class="field-label">Дата самовывоза</span><input type="hidden" id="coDate" value="'+esc(c.date||'')+'"><div class="date-grid">'+chips+'</div><span class="field-err">Выберите дату самовывоза.</span><div class="field-hint">Ближайшие '+PICKUP_DAYS+' рабочих дней · суббота и воскресенье — выходные.</div></div>';
 }
 function slotFieldHTML(c){
-var opts=pickupSlots().map(function(s){return '<option value="'+s+'"'+(c.slot===s?' selected':'')+'>'+s+'</option>';}).join('');
-return '<div class="field" data-field="slot"><label class="field-label" for="coSlot">Промежуток времени</label><select class="field-input" id="coSlot"><option value="">Выберите время</option>'+opts+'</select><span class="field-err">Выберите промежуток времени.</span><div class="field-hint">Склад Балашиха: 10:00–17:30, обед 12:00–13:00.</div></div>';
+var start=c.slotStart||'',end=c.slotEnd||'';
+if(!start&&!end&&c.slot&&String(c.slot).indexOf('–')>-1){var parts=String(c.slot).split('–');start=parts[0]||'';end=parts[1]||'';}
+var lunch=pickupCrossesLunch(start,end);
+return '<div class="field" data-field="slot"><div class="co-row">'
++'<div><label class="field-label" for="coSlotStart">Начало</label><select class="field-input" id="coSlotStart"><option value="">Выберите</option>'+pickupTimeOptions(start)+'</select></div>'
++'<div><label class="field-label" for="coSlotEnd">Конец</label><select class="field-input" id="coSlotEnd"><option value="">Выберите</option>'+pickupTimeOptions(end)+'</select></div>'
++'</div><span class="field-err">Выберите время: конец должен быть позже начала.</span>'
++'<div class="field-hint" id="pickupLunchHint"'+(lunch?'':' hidden')+'>С 12:00 до 13:00 — обед</div>'
++'<div class="field-hint">Склад Балашиха: 10:00–17:30.</div></div>';
 }
 function messengerFieldHTML(c,pickup){
 var cur=c.msg||'tg';
@@ -2703,14 +2715,14 @@ if(!state.cart.length){toast('Корзина пуста.','warn');return;}
 var name=$('#coName').value.trim(),last=$('#coLast').value.trim(),middle=$('#coMiddle').value.trim();
 var phone=$('#coPhone').value.trim(),city=pickup?'':$('#coCity').value.trim();
 var commentEl=$('#coComment');var comment=commentEl?commentEl.value.trim().slice(0,500):'';
-var date=pickup?($('#coDate')?$('#coDate').value:''):'',slot=pickup?($('#coSlot')?$('#coSlot').value:''):'';
+var date=pickup?($('#coDate')?$('#coDate').value:''):'',slotStart=pickup?($('#coSlotStart')?$('#coSlotStart').value:''):'',slotEnd=pickup?($('#coSlotEnd')?$('#coSlotEnd').value:''):'',slot=pickup?pickupSlotText(slotStart,slotEnd):'';
 var msgEl=form.querySelector('input[name="coMsg"]:checked');var messenger=msgEl?msgEl.value:'tg';
 var wh=pickup?'bal':(cartWh()||state.warehouse);
 var ok=true;
 function mark(sel,bad){var f=$('[data-field="'+sel+'"]',form);if(f)f.classList.toggle('invalid',bad);if(bad)ok=false;}
 mark('name',name.length<2);mark('last',last.length<2);
 var digits=phone.replace(/\D/g,'');mark('phone',!(digits.length>=10&&digits.length<=12));
-if(pickup){mark('date',pickupDates().map(isoDate).indexOf(date)===-1);mark('slot',pickupSlots().indexOf(slot)===-1);}
+if(pickup){mark('date',pickupDates().map(isoDate).indexOf(date)===-1);mark('slot',pickupTimes().indexOf(slotStart)===-1||pickupTimes().indexOf(slotEnd)===-1||!(slotStart<slotEnd));}
 else mark('city',city.length<2);
 if(!ok){toast('Проверьте выделенные поля формы.','warn');return;}
 var items=state.cart.map(function(it){var p=findProduct(it.id);var unit=p?unitPrice(p,it.qty):0;return{id:it.id,art:p?p.art:it.id,name:p?p.name:it.id,qty:it.qty,price:unit,tier:(p&&p.sale)?'Распродажа':((p&&p.opt&&it.qty>=effOptQty(p))?'Опт':'Розница')};});
@@ -3161,7 +3173,7 @@ if(Object.keys(state.cf[key]).length===vals.length)state.cf[key]=null;
 refreshFacets();filterDebounced();return;
 }
 if(t.name==='coMsg'){$$('.msg-opt',el.cartBody).forEach(function(l){var i=$('input',l);l.classList.toggle('active',!!(i&&i.checked));});return;}
-if(t.id==='coSlot'){var fs=t.closest('.field');if(fs)fs.classList.remove('invalid');return;}
+if(t.id==='coSlotStart'||t.id==='coSlotEnd'){var fs=t.closest('.field');if(fs)fs.classList.remove('invalid');updatePickupLunchHint();return;}
 if(t.id==='selectAll'){var list=getFiltered();if(t.checked)list.forEach(function(p){if(!state.selected[p.id]){state.selected[p.id]=true;state.selCount++;}});else{state.selected={};state.selCount=0;}renderResults();return;}
 if(t.classList&&t.classList.contains('row-check')){
 var id=t.dataset.id;
@@ -3237,7 +3249,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='0.17.4';
+var APP_VERSION='0.17.5';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};
