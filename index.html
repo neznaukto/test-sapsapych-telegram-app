@@ -126,6 +126,7 @@ input[type="search"]::-webkit-search-cancel-button{display:none}
 .wh-btn.active{background:var(--grad-sun);color:#3A2405;box-shadow:0 2px 12px rgba(245,165,36,.45)}
 .wh-tag{font-style:normal;font-size:8.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.14);padding:2px 5px;border-radius:4px;opacity:.85}
 .wh-btn.active .wh-tag{background:rgba(58,36,5,.18)}
+.wh-short{display:none}
 .top-actions{display:flex;align-items:center;gap:9px}
 .topbar .icon-btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#CFE9E7}
 .topbar .icon-btn:hover{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.3)}
@@ -839,7 +840,7 @@ color:var(--ink);font-family:var(--font-body)}
 @media (max-width:560px){
 .page{padding:0 12px}.subbar-inner{padding:10px 12px}.hero-inner{padding:0 14px}
 .filters-btn-label,.export-label{display:none}.filters-btn,.toolbar-actions .btn-ghost{padding:10px 12px}
-.cart-btn-label{display:none}.cart-btn{padding:10px 13px}.wh-btn .ic{display:none}
+.cart-btn-label{display:none}.cart-btn{padding:10px 13px}.wh-btn .ic{display:none}.wh-long{display:none}.wh-short{display:inline}.wh-tag{display:none}
 .grid,.skeleton-grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px}
 .card-body{padding:10px 11px 12px;gap:5px}.card-name{font-size:13px}.price-retail b{font-size:15px}
 .card-actions{flex-direction:column;align-items:stretch;gap:6px}.card-actions .stepper{justify-content:space-between}.card-actions .step-btn{width:34px}
@@ -1250,6 +1251,7 @@ color-scheme:light;
 <div class="wh-seg" role="tablist" aria-label="Выбор склада">
 <button class="wh-btn" role="tab" data-action="set-warehouse" data-wh="bal"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg><span>Балашиха</span><em class="wh-tag">склад</em></button>
 <button class="wh-btn" role="tab" data-action="set-warehouse" data-wh="vld"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg><span>Владивосток</span><em class="wh-tag">склад</em></button>
+<button class="wh-btn" role="tab" data-action="set-warehouse" data-wh="kt" title="Москва(Котельники)"><svg class="ic" aria-hidden="true"><use href="#i-pin"></use></svg><span class="wh-long">Москва(Котельники)</span><span class="wh-short">Москва</span><em class="wh-tag">склад</em></button>
 </div>
 <div class="top-actions">
 <a class="phone-btn" href="tel:+79516943795" aria-label="Позвонить: +7 951 694-37-95"><svg class="ic" aria-hidden="true"><use href="#i-phone"></use></svg><span class="phone-num">+7 (951) 694-37-95</span></a>
@@ -1457,13 +1459,13 @@ var PAGE_SIZE=12,LIVE_TIMEOUT=15000,PICKUP_DAYS=7;
 var IMG_TILE='w700-rw',IMG_LARGE='w800-rw',IMG_TILE_SM='w400-rw';
 var PHONE_TEL='+79516943795',PHONE_SHOW='+7 (951) 694-37-95';
 var LS={theme:'sapsapych:theme',wh:'sapsapych:warehouse',view:'sapsapych:view',fav:'sapsapych:favorites',cart:'sapsapych:cart',views:'sapsapych:savedViews'};
-var WAREHOUSES={bal:{name:'Балашиха',short:'БЛШ',note:'Самовывоз и отправка по всей РФ',optQty:20},vld:{name:'Владивосток',short:'ВЛД',note:'Только доставка · отправляем по всей РФ',optQty:5}};
+var WAREHOUSES={bal:{name:'Балашиха',short:'БЛШ',note:'Самовывоз и отправка по всей РФ',optQty:20},vld:{name:'Владивосток',short:'ВЛД',note:'Только доставка · отправляем по всей РФ',optQty:5},kt:{name:'Москва(Котельники)',short:'МСК',note:'Только доставка · отправляем по всей РФ',optQty:5}};
 var CATS=[{id:'all',label:'Все'},{id:'sup',label:'Сапборды'},{id:'catamaran',label:'Катамараны'},{id:'kayak',label:'Каяки'},{id:'accessory',label:'Аксессуары для SUP'},{id:'heater',label:'Автономные отопители'}];
 var CAT_LABEL={},CAT_ALL_LABEL={sup:'Все сапборды',catamaran:'Все катамараны',kayak:'Все каяки',accessory:'Все аксессуары для SUP',heater:'Все автономные отопители'};
 CATS.forEach(function(c){CAT_LABEL[c.id]=c.label;});
 var CAT_COLORS={sup:['#17B8C4','#0E4F58'],catamaran:['#FFC65C','#D97706'],kayak:['#4F9CF9','#1E40AF'],accessory:['#3FBF6F','#15803D'],heater:['#FF7A45','#C2410C']};
 var CAT_ALIASES={'сапборды':'sup','сапборд':'sup','sup':'sup','sapboard':'sup','доски':'sup','катамараны':'catamaran','катамаран':'catamaran','каяки':'kayak','каяк':'kayak','kayak':'kayak','аксессуары':'accessory','аксессуар':'accessory','аксессуары для sup':'accessory','отопители':'heater','отопитель':'heater','автономные отопители':'heater'};
-var WH_ALIASES={'балашиха':'bal','bal':'bal','balashikha':'bal','bl':'bal','владивосток':'vld','vld':'vld','vl':'vld','vladivostok':'vld'};
+var WH_ALIASES={'балашиха':'bal','bal':'bal','balashikha':'bal','bl':'bal','владивосток':'vld','vld':'vld','vl':'vld','vladivostok':'vld','kt':'kt','москва':'kt','котельники':'kt','москва(котельники)':'kt','мск':'kt'};
 
 /* ===== Единственный конфиг наборов фильтров по категориям ===== */
 var FILTERS_BY_CATEGORY={
@@ -1566,7 +1568,7 @@ return _fpCache;
    При запуске витрина рисуется из products сразу, затем в фоне
    запрашивается api=sync и догружаются только изменившиеся артикулы. */
 var CACHE_PREFIX='sapsapych:catalog:v1:';
-function apiWarehouse(w){return w==='vld'?'vl':'bl';}
+function apiWarehouse(w){return w==='vld'?'vl':(w==='kt'?'kt':'bl');}
 function cacheKey(wh){return CACHE_PREFIX+wh;}
 function apiQuery(params){
 var parts=[],k;
@@ -2091,8 +2093,8 @@ if(!art)return;
 state._art=art;
 tryOpenArt();
 }
-/* Открывает товар по артикулу; если его нет на текущем складе — один раз
-   догружает второй склад и ищет там (иначе ссылки на ВЛД не работали). */
+/* Открывает товар по артикулу; если его нет на текущем складе — по очереди
+   проверяет остальные склады (Балашиха / Владивосток / Москва(Котельники)). */
 function tryOpenArt(){
 var art=state._art;if(!art)return;
 var p=null;
@@ -2104,12 +2106,17 @@ if(p.wh!==state.warehouse){state.warehouse=p.wh;lsSet(LS.wh,p.wh);setWhUI();rebu
 openProduct(p.id);
 return;
 }
-if(!state._artTriedOther){
-state._artTriedOther=true;
-var other=state.warehouse==='bal'?'vld':'bal';
-state.warehouse=other;lsSet(LS.wh,other);setWhUI();rebuildCategoryUI();renderStats();
+if(!state._artTried){
+var tried=state._artTried||[];
+if(tried.indexOf(state.warehouse)===-1)tried.push(state.warehouse);
+state._artTried=tried;
+var next=null;
+Object.keys(WAREHOUSES).forEach(function(w){if(!next&&tried.indexOf(w)===-1)next=w;});
+if(next){
+state.warehouse=next;lsSet(LS.wh,next);setWhUI();rebuildCategoryUI();renderStats();
 loadData(false);
 return;
+}
 }
 state._art=null;
 toast('Товар с артикулом '+art+' не найден ни на одном складе.','warn');
@@ -2478,8 +2485,8 @@ var html='<form id="checkoutForm" class="co-form" novalidate><h4 style="margin:4
 +'<div class="co-note">'+icon('pin')+'<span>Все поля нужны, чтобы оформить договор и доставку. Мы не передаём данные третьим лицам.</span></div>'
 +'<div class="co-mode" role="tablist" aria-label="Способ получения">'
 +'<button type="button" class="co-mode-btn'+(!pickup?' active':'')+'" data-action="co-mode" data-mode="delivery" role="tab" aria-selected="'+!pickup+'">'+icon('truck')+'Доставка<span>Транспортной компанией</span></button>'
-+'<button type="button" class="co-mode-btn'+(pickup?' active':'')+(!pickupAllowed?' disabled':'')+'" data-action="co-mode" data-mode="pickup" role="tab" aria-selected="'+pickup+'"'+(!pickupAllowed?' title="Самовывоз доступен только со склада Балашиха"':'')+'>'+icon('box')+'Самовывоз<span>Склад Балашиха</span></button></div>';
-if(!pickupAllowed)html+='<p class="field-hint" style="margin:-6px 0 12px">Самовывоз доступен только со склада Балашиха — во Владивостоке только доставка.</p>';
++'<button type="button" class="co-mode-btn'+(pickup?' active':'')+(!pickupAllowed?' disabled':'')+'" data-action="co-mode" data-mode="pickup" role="tab" aria-selected="'+pickup+'"'+(!pickupAllowed?' disabled title="Самовывоз доступен только со склада Балашиха"':'')+'>'+icon('box')+'Самовывоз<span>Склад Балашиха</span></button></div>';
+if(!pickupAllowed)html+='<p class="field-hint" style="margin:-6px 0 12px">'+(cw==='kt'?'Самовывоз доступен только со склада Балашиха — со склада Москва(Котельники) только доставка.':'Самовывоз доступен только со склада Балашиха — во Владивостоке только доставка.')+'</p>';
 html+=nameFieldsHTML(c,pickup);
 html+='<p class="field-hint" style="margin:-6px 0 12px">Как в паспорте: на это имя оформим договор и доставку. Это ФИО получателя товара.</p>';
 if(pickup){html+=phoneFieldHTML(c)+dateFieldHTML(c)+slotFieldHTML(c);}
@@ -3114,7 +3121,7 @@ case 'step':handleStep(btn);break;
 case 'add-cart':addToCart(id,readQty(btn,id),btn);break;
 case 'share':doShare(btn.dataset.net,id);break;
 case 'copy-art':{var art=btn.dataset.art;copyText(art).then(function(ok){toast(ok?'Артикул '+art+' скопирован.':'Артикул: '+art,ok?'success':'info');});break;}
-case 'co-mode':{var mode=btn.dataset.mode;if(mode===state.coMode)break;if(mode==='pickup'&&cartWh()!=='bal'){toast('Самовывоз доступен только со склада Балашиха. Во Владивостоке — только доставка.','warn');break;}state.coCache=readCoForm();state.coMode=mode;renderCart();break;}
+case 'co-mode':{var mode=btn.dataset.mode;if(mode===state.coMode)break;if(mode==='pickup'&&cartWh()!=='bal'){var cw=cartWh();toast(cw==='kt'?'Самовывоз доступен только со склада Балашиха. Со склада Москва(Котельники) — только доставка.':'Самовывоз доступен только со склада Балашиха. Во Владивостоке — только доставка.','warn');break;}state.coCache=readCoForm();state.coMode=mode;renderCart();break;}
 case 'pick-date':{var input=$('#coDate');if(input)input.value=btn.dataset.date;$$('.date-chip',el.cartBody).forEach(function(c){c.classList.toggle('active',c===btn);});var fd=btn.closest('.field');if(fd)fd.classList.remove('invalid');break;}
 case 'close-overlays':closeAllDrawers();break;
 case 'open-lightbox':openLightbox(id);break;
@@ -3230,7 +3237,7 @@ loadData(true);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 
 /* ===== Окна оформления заявки (макет «окна_проверка») ===== */
-var APP_VERSION='0.17.3';
+var APP_VERSION='0.17.4';
 /* Шаг с кодом временно отключён: вёрстка и состояния остаются, но не показываются. */
 var CODE_STEP_ENABLED=false;
 var W={key:'confirm',expanded:false,showMsg:false,busy:false,err:'',left:0,value:'',no:'',token:'',timer:null};
